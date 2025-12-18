@@ -1,39 +1,80 @@
-import { NextRequest, NextResponse} from 'next/server';
-// import bcrypt from 'bcrypt';
-// import jwt from 'jsonwebtoken';
-import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
 
 export async function POST(req: NextRequest) {
-    console.log("Signup API called ✅");
-    // try{
-    //     const {formData} = await req.json();
-    //     console.log(formData);
-    //     const {name, email, password} = formData;
-    //     if(!name || !email || !password){
-    //         return NextResponse.json({error: "Name, email and password are required"}, {status: 400});
-    //     }
-    //     // if(!/[a-z][@][a-z][.][a-z]/.test(email)){
-    //     //     return NextResponse.json({error: "Invalid Email"}, {status: 400});
-    //     // }
-    //     const findUser = await prisma.user.findUnique({where:{email: email}});
-    //     if(findUser){
-    //         return NextResponse.json({error:"User already exists"}, {status: 400});
-    //     }
-    //     const hash = await bcrypt.hash( password, 10);
+    try {
+        const body = await req.json();
+        const { email, password, name } = body;
+
+        // Validate input
+        if (!email || !password) {
+            return NextResponse.json(
+                { error: 'Email and password are required' },
+                { status: 400 }
+            );
+        }
+
+        // Check if user already exists
+        const existingUser = await prisma.user.findUnique({
+            where: { email }
+        });
+
+        if (existingUser) {
+            return NextResponse.json(
+                { error: 'User already exists' },
+                { status: 409 }
+            );
+        }
+
+        // Hash password
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        // Create user
+        const user = await prisma.user.create({
+            data: {
+                email,
+                password: hashedPassword,
+                name: name || null,
+            },
+            // Exclude password from response
+            select: {
+                id: true,
+                email: true,
+                name: true,
+                createdAt: true,
+            }
+        });
+
+        // Generate JWT with consistent payload structure
+        const jwtSecret = process.env.JWT_SECRET;
+        if (!jwtSecret) {
+            console.error('JWT_SECRET is not configured');
+            return NextResponse.json(
+                { error: 'Server configuration error' },
+                { status: 500 }
+            );
+        }
+
+        const token = jwt.sign(
+            { email: user.email }, 
+            jwtSecret, 
+            { expiresIn: '7d' }
+        );
+
+        // Return token in response - client will store it in localStorage
+        return NextResponse.json({ 
+            message: 'User created successfully', 
+            user,
+            token: token 
+        }, { status: 201 });
         
-    //     const newUser = await prisma.user.create({ data: { name, email, password: hash}});
-
-    //     if(!process.env.JWT_SECRET){
-    //         return NextResponse.json({error: "JWT_SECRET is not configured"}, {status: 500});
-    //     }
-
-    //     const token  = jwt.sign({ id: newUser.id, email: newUser.email}, process.env.JWT_SECRET);
-
-    //     const cookieStore = await cookies();
-    //     cookieStore.set('auth-token', token,{});
-
-    //     return NextResponse.json({message: "User Created Successfully."}, {status: 201});
-    // }catch (err){
-    //     return NextResponse.json({message: "An error occurred during signup"}, {status: 500});
-    // }
+    } catch (error) {
+        console.error('Signup error:', error);
+        return NextResponse.json(
+            { error: 'Internal server error' },
+            { status: 500 }
+        );
+    }
 }

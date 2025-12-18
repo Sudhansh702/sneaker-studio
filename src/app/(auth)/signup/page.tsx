@@ -14,7 +14,8 @@ import Link from "next/link"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
-
+import { useRouter } from "next/navigation"
+import { useUserStore } from '@/stores/user';
 export default function SignupPage() {
   const [formData, setFormData] = useState<{
     name: string;
@@ -33,6 +34,7 @@ export default function SignupPage() {
   }>({});
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
 
   const validateForm = () => {
     if (formData.password.length < 8) {
@@ -72,18 +74,31 @@ export default function SignupPage() {
     }
 
     try {
+      const { confirmPassword, ...signupData } = formData;
       const response = await fetch("/api/auth/signup", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(signupData),
       });
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || "Signup failed");
       }
+      
+      // Store token and user in localStorage
+      if (data.token) {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+      }
+      
       toast.success("Account created successfully!");
+      
+      // Update user store with the user data from signup response
+      const { setUser } = useUserStore.getState();
+      setUser(data.user);
+      router.push("/customiser");
     } catch (error) {
       console.error(error);
       toast.error(error instanceof Error ? error.message : "An error occurred while signing up");

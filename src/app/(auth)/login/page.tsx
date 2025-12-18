@@ -14,6 +14,9 @@ import Link from "next/link"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useUserStore } from '@/stores/user';
+
 
 export default function LoginPage() {
   const [email, setEmail] = useState<string>("");
@@ -21,6 +24,7 @@ export default function LoginPage() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -38,10 +42,22 @@ export default function LoginPage() {
       if (!response.ok) {
         throw new Error(data.error || "Login failed");
       }
+
+      // Store token and user in localStorage
+      if (data.token) {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+      }
+
+      // Update user store with the user data from login response
+      const { setUser } = useUserStore.getState();
+      setUser(data.user);
+
       toast.success("Welcome back!");
+      router.push("/customiser");
+
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "An error occurred while logging in");
-      console.error(error);
     } finally {
       setIsLoading(false);
     }
