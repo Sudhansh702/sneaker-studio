@@ -118,7 +118,11 @@ export default function SignupPage() {
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-6">
-            {/* Name */}
+            <div className="bg-muted/50 border border-primary/20 rounded-lg p-3 text-sm">
+              <p className="font-semibold mb-1 text-primary">Test Credentials:</p>
+              <p className="text-muted-foreground">Email: <span className="font-mono text-foreground">test@gmail.com</span></p>
+              <p className="text-muted-foreground">Password: <span className="font-mono text-foreground">Test@123</span></p>
+            </div>
             <div className="grid gap-2">
               <Label htmlFor="name">Name</Label>
               <Input
