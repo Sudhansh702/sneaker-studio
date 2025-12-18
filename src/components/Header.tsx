@@ -29,6 +29,8 @@ export default function Header() {
             <nav className="flex gap-4 items-center">
                 {isAuthenticated && user ? (
                     <>
+                        <Link href="/customiser" className="text-sm hover:underline">Customizer</Link>
+                        <Link href="/gallery" className="text-sm hover:underline">Gallery</Link>
                         <span className="text-sm">Hello, {user.name || user.email}</span>
                         <button
                             onClick={handleLogout}

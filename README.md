@@ -186,3 +186,9 @@ When you are finished, please send an email containing the following:
 4. **Customizer Explanation for a Kid (50 words max):** In your `README.md`, explain product customization simply.
 
 We are excited to see what you build. Good luck!
+
+---
+
+## Customizer Explanation for a Kid
+
+Imagine you have a coloring book with a picture of shoes, but instead of just coloring it with crayons, you get to pick every single color for each part - the laces, the bottom, the top, and even add your name! You can try different colors and see your shoe change instantly, then save your favorite designs to show everyone later. It's like being a shoe designer with a magic coloring book!
